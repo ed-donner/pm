@@ -146,4 +146,57 @@ describe("Home page", () => {
         expect(await screen.findByText("AI created")).toBeInTheDocument();
         vi.restoreAllMocks();
     });
+
+    const mockExpiredSession = () => {
+        localStorage.setItem("pm_auth_token", "expired-token");
+        localStorage.setItem("pm_auth_username", "user");
+        return vi.spyOn(globalThis, "fetch").mockImplementation(async () => {
+            return {
+                ok: false,
+                status: 401,
+                text: async () => '{"detail":"Invalid or expired token"}',
+            } as Response;
+        });
+    };
+
+    it("returns to the login screen when the stored session has expired", async () => {
+        const fetchMock = mockExpiredSession();
+
+        render(<Home />);
+
+        expect(await screen.findByText("Session expired. Please sign in again.")).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: /sign in/i })).toBeInTheDocument();
+        expect(localStorage.getItem("pm_auth_token")).toBeNull();
+        // The failed request for the boards must not lead to a new default board
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        vi.restoreAllMocks();
+    });
+
+    it("returns to the login screen when the session expires during a chat", async () => {
+        localStorage.setItem("pm_auth_token", "test-token");
+        localStorage.setItem("pm_auth_username", "user");
+        vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+            const url = String(input);
+            if (url.includes("/api/chat")) {
+                return {
+                    ok: false,
+                    status: 401,
+                    text: async () => '{"detail":"Invalid or expired token"}',
+                } as Response;
+            }
+            return {
+                ok: true,
+                status: 200,
+                json: async () => (url.includes("/api/boards/1") ? mockBoard : mockBoardsList),
+                text: async () => "",
+            } as Response;
+        });
+
+        render(<Home />);
+        await userEvent.type(await screen.findByLabelText("Chat message"), "Add a card");
+        await userEvent.click(screen.getByRole("button", { name: /send/i }));
+
+        expect(await screen.findByText("Session expired. Please sign in again.")).toBeInTheDocument();
+        vi.restoreAllMocks();
+    });
 });

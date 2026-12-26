@@ -45,6 +45,13 @@ export type BoardListResponse = {
     boards: BoardSummary[];
 };
 
+export class ApiError extends Error {
+    constructor(message: string, readonly status: number) {
+        super(message);
+        this.name = "ApiError";
+    }
+}
+
 const apiBase = process.env.NEXT_PUBLIC_API_BASE ?? "";
 const DEFAULT_TIMEOUT = 30000;
 
@@ -71,7 +78,7 @@ const apiFetch = async <T>(
 
         if (!response.ok) {
             const message = await response.text();
-            throw new Error(message || "Request failed");
+            throw new ApiError(message || "Request failed", response.status);
         }
 
         if (response.status === 204) {

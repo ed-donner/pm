@@ -10,6 +10,7 @@ import {
 import { ChatSidebar } from "@/components/ChatSidebar";
 import { KanbanBoard } from "@/components/KanbanBoard";
 import {
+  ApiError,
   fetchBoardById,
   createCard,
   deleteCard as apiDeleteCard,
@@ -53,7 +54,7 @@ function clearStoredAuth(): void {
 }
 
 function isUnauthorizedError(err: unknown): boolean {
-  return err instanceof Error && err.message.includes("401");
+  return err instanceof ApiError && err.status === 401;
 }
 
 function getStoredBoardId(): string | null {
@@ -95,14 +96,24 @@ export default function Home() {
     setIsLoading(false);
   }, []);
 
-  const handleSessionExpired = useCallback(() => {
+  const handleLogout = useCallback(() => {
     clearStoredAuth();
     setIsAuthenticated(false);
     setAuthToken(null);
     setUsername("");
+    setBoard(null);
+    setBoards([]);
+    setCurrentBoardId(null);
+    setBoardError(null);
+    setChatMessages([]);
+    setChatError(null);
+  }, []);
+
+  const handleSessionExpired = useCallback(() => {
+    handleLogout();
     setError("Session expired. Please sign in again.");
     setIsLoading(false);
-  }, []);
+  }, [handleLogout]);
 
   const refreshBoardsList = useCallback(async () => {
     if (!authToken) return;
@@ -115,7 +126,6 @@ export default function Home() {
       if (isUnauthorizedError(err)) {
         handleSessionExpired();
       }
-      return [];
     }
   }, [authToken, handleSessionExpired]);
 
@@ -132,7 +142,7 @@ export default function Home() {
       if (process.env.NODE_ENV === "development") console.error(err);
       if (isUnauthorizedError(err)) {
         handleSessionExpired();
-      } else if (err instanceof Error && err.message.includes("404")) {
+      } else if (err instanceof ApiError && err.status === 404) {
         localStorage.removeItem(BOARD_KEY);
         setCurrentBoardId(null);
         setBoardError("Board not found.");
@@ -204,6 +214,10 @@ export default function Home() {
       setChatError(null);
     } catch (err) {
       if (process.env.NODE_ENV === "development") console.error(err);
+      if (isUnauthorizedError(err)) {
+        handleSessionExpired();
+        return;
+      }
       setBoardError("Failed to create board.");
     }
   };
@@ -228,6 +242,10 @@ export default function Home() {
       }
     } catch (err) {
       if (process.env.NODE_ENV === "development") console.error(err);
+      if (isUnauthorizedError(err)) {
+        handleSessionExpired();
+        return;
+      }
       setBoardError("Failed to delete board.");
     }
   };
@@ -300,19 +318,6 @@ export default function Home() {
         setError("Registration failed. Please try again.");
       }
     }
-  };
-
-  const handleLogout = () => {
-    clearStoredAuth();
-    setIsAuthenticated(false);
-    setAuthToken(null);
-    setUsername("");
-    setBoard(null);
-    setBoards([]);
-    setCurrentBoardId(null);
-    setBoardError(null);
-    setChatMessages([]);
-    setChatError(null);
   };
 
   const handleRenameColumn = async (columnId: string, title: string) => {
@@ -427,6 +432,10 @@ export default function Home() {
       }
     } catch (err) {
       if (process.env.NODE_ENV === "development") console.error(err);
+      if (isUnauthorizedError(err)) {
+        handleSessionExpired();
+        return;
+      }
       setChatError("Unable to reach the assistant right now.");
       setChatMessages((prev) => [
         ...prev,
