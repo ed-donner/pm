@@ -15,7 +15,7 @@ app/
 ├── models.py        # Pydantic request/response models
 ├── database.py      # DB connection, init, queries
 ├── ai.py            # OpenRouter integration, action application
-├── dependencies.py  # FastAPI dependencies (get_db, get_username)
+├── dependencies.py  # FastAPI dependencies (get_db, get_authenticated_user)
 └── routes/
     ├── __init__.py  # Router aggregation
     ├── board.py     # Board, column, card CRUD endpoints

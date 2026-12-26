@@ -153,15 +153,20 @@ class TestJWTAuth:
         )
         assert response.status_code == 401
 
-    def test_legacy_x_user_header_still_works(self, tmp_path: Path):
-        """Test that legacy X-User header still works for backwards compatibility."""
+    def test_missing_token_rejected(self, tmp_path: Path):
+        """Test that a request without a token is rejected."""
         client = _make_client(tmp_path)
-        response = client.get(
-            "/api/board",
-            headers={"X-User": "legacyuser"},
+        assert client.get("/api/board").status_code == 401
+
+    def test_x_user_header_rejected(self, tmp_path: Path):
+        """Test that a username in a header doesn't open that user's account."""
+        client = _make_client(tmp_path)
+        client.post(
+            "/api/auth/register",
+            json={"username": "alice", "password": "alicepassword"},
         )
-        assert response.status_code == 200
-        assert "board" in response.json()
+        response = client.get("/api/boards", headers={"X-User": "alice"})
+        assert response.status_code == 401
 
 
 class TestUserProfile:

@@ -8,9 +8,16 @@ from app.database import init_db
 
 
 def _make_client(tmp_path: Path) -> TestClient:
+    """Set up a fresh database and return a client that is signed in."""
     os.environ["PM_DB_PATH"] = str(tmp_path / "test.db")
     init_db()
-    return TestClient(app)
+    client = TestClient(app)
+    response = client.post(
+        "/api/auth/register",
+        json={"username": "testuser", "password": "testpass123"},
+    )
+    client.headers["Authorization"] = f"Bearer {response.json()['token']}"
+    return client
 
 
 def test_get_board_returns_seeded_data(tmp_path: Path) -> None:

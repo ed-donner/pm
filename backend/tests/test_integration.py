@@ -1,4 +1,5 @@
 import os
+import uuid
 
 import httpx
 import pytest
@@ -30,8 +31,11 @@ def test_live_root() -> None:
 
 @pytest.mark.skipif(not _can_run_openrouter(), reason="PM_BASE_URL or OPENROUTER_API_KEY not set")
 def test_live_chat_openrouter() -> None:
+    credentials = {"username": f"test-{uuid.uuid4().hex[:8]}", "password": "testpass123"}
+    token = httpx.post(f"{BASE_URL}/api/auth/register", json=credentials, timeout=5).json()["token"]
     response = httpx.post(
         f"{BASE_URL}/api/chat",
+        headers={"Authorization": f"Bearer {token}"},
         json={"message": "What is 2+2? Reply with only the number."},
         timeout=30,
     )

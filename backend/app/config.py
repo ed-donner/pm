@@ -21,7 +21,6 @@ def get_jwt_secret() -> str:
     return os.getenv("JWT_SECRET", _DEFAULT_JWT_SECRET)
 
 # Database configuration
-DEFAULT_USER = "user"
 DEFAULT_BOARD_TITLE = "My Board"
 
 # Initial seed data for new boards

@@ -10,7 +10,6 @@ type BoardResponse = {
 
 type ApiOptions = {
     token?: string;
-    username?: string; // Legacy support
 };
 
 export type ChatMessage = {
@@ -62,9 +61,6 @@ const apiFetch = async <T>(
         headers.set("Content-Type", "application/json");
         if (apiOptions.token) {
             headers.set("Authorization", `Bearer ${apiOptions.token}`);
-        } else if (apiOptions.username) {
-            // Legacy fallback
-            headers.set("X-User", apiOptions.username);
         }
 
         const response = await fetch(`${apiBase}${path}`, {
