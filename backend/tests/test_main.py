@@ -65,6 +65,19 @@ def test_static_fallback_returns_index(tmp_path) -> None:
     static_module.STATIC_DIR = original_static_dir
 
 
+def test_static_fallback_stays_inside_static_dir(tmp_path, monkeypatch) -> None:
+    static_dir = tmp_path / "out"
+    static_dir.mkdir()
+    secret_path = tmp_path / "secret.txt"
+    secret_path.write_text("Secret")
+    monkeypatch.setattr(static_module, "STATIC_DIR", static_dir)
+
+    for path in ("/..%2fsecret.txt", f"/%2f{str(secret_path).lstrip('/')}"):
+        response = client.get(path)
+        assert response.status_code == 404
+        assert "Secret" not in response.text
+
+
 def test_static_fallback_404_when_missing() -> None:
     original_static_dir = static_module.STATIC_DIR
     static_module.STATIC_DIR = None
