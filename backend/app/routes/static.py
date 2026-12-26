@@ -44,7 +44,11 @@ def static_fallback(full_path: str):
     if not STATIC_DIR:
         return HTMLResponse("Not found", status_code=404)
 
-    requested_path = STATIC_DIR / full_path
+    requested_path = (STATIC_DIR / full_path).resolve()
+    # Only serve files that are inside the static folder
+    if not requested_path.is_relative_to(STATIC_DIR.resolve()):
+        return HTMLResponse("Not found", status_code=404)
+
     if requested_path.is_dir():
         index_path = requested_path / "index.html"
         if index_path.exists():
